@@ -46,4 +46,27 @@ public class EmailService
         await _db.SaveChangesAsync(cancellationToken);
         return log;
     }
+
+    /// <summary>
+    /// Retries sending an existing (failed or pending) email log. Updates status and RetryCount.
+    /// </summary>
+    public async Task<bool> RetrySendAsync(EmailLog log, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(log);
+        var sent = await _sender.SendAsync(log.RecipientEmail, log.Subject, log.Body, cancellationToken);
+        if (sent)
+        {
+            log.Status = EmailStatus.Sent;
+            log.SentAt = DateTime.UtcNow;
+            log.ErrorMessage = null;
+        }
+        else
+        {
+            log.Status = EmailStatus.Failed;
+            log.ErrorMessage = "Retry send failed (check SMTP configuration or network).";
+            log.RetryCount++;
+        }
+        await _db.SaveChangesAsync(cancellationToken);
+        return sent;
+    }
 }
