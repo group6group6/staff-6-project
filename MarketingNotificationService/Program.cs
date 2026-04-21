@@ -1,8 +1,14 @@
 using MarketingNotificationService.Data;
 using MarketingNotificationService.Services;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
+using Microservices.Contracts;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var rabbitMQSettings = builder.Configuration
+    .GetSection("RabbitMQSettings")
+    .Get<RabbitMQSettings>() ?? new RabbitMQSettings { Host = "localhost" };
 
 builder.Services.AddOpenApi();
 builder.Services.AddControllers();
@@ -11,6 +17,18 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<EmailService>();
 builder.Services.AddHostedService<FailedEmailRetryBackgroundService>();
+builder.Services.AddMassTransit(configure =>
+{
+    configure.SetKebabCaseEndpointNameFormatter();
+    configure.AddConsumer<PlacementDataConsumer>();
+    configure.AddConsumer<GraduatesCountConsumer>();
+
+    configure.UsingRabbitMq((context, configurator) =>
+    {
+        configurator.Host(rabbitMQSettings.Host);
+        configurator.ConfigureEndpoints(context);
+    });
+});
 
 var app = builder.Build();
 
