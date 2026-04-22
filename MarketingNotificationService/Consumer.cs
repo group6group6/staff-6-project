@@ -1,7 +1,7 @@
 using MarketingNotificationService.Data;
 using MarketingNotificationService.Data.Entities;
 using MassTransit;
-using Microservices.Contracts;
+using MyCompany.Contracts;
 
 public class PlacementDataConsumer : IConsumer<PlacementDataReceived>
 {
