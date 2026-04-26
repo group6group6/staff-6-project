@@ -17,4 +17,8 @@
     <PackageReference Include="MailKit" Version="4.9.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\MyCompany.Contracts\MyCompany.Contracts.csproj" />
+  </ItemGroup>
+
 </Project>
