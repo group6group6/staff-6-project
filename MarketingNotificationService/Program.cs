@@ -1,3 +1,4 @@
+using MarketingNotificationService;
 using MarketingNotificationService.Data;
 using MarketingNotificationService.Services;
 using MassTransit;
@@ -16,16 +17,29 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=emails.db"));
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<EmailService>();
+builder.Services.AddScoped<LandingPageStatsStore>();
 builder.Services.AddHostedService<FailedEmailRetryBackgroundService>();
+builder.Services.AddSingleton(rabbitMQSettings);
 builder.Services.AddMassTransit(configure =>
 {
     configure.SetKebabCaseEndpointNameFormatter();
-    configure.AddConsumer<PlacementDataConsumer>();
-    configure.AddConsumer<GraduatesCountConsumer>();
+    configure.AddConsumer<UserRegisteredEventConsumer>();
+    configure.AddConsumer<ApplicationStatusChangedEventConsumer>();
 
     configure.UsingRabbitMq((context, configurator) =>
     {
         configurator.Host(rabbitMQSettings.Host);
+
+        configurator.ReceiveEndpoint(rabbitMQSettings.UserRegisteredQueue, endpoint =>
+        {
+            endpoint.ConfigureConsumer<UserRegisteredEventConsumer>(context);
+        });
+
+        configurator.ReceiveEndpoint(rabbitMQSettings.ApplicationStatusChangedQueue, endpoint =>
+        {
+            endpoint.ConfigureConsumer<ApplicationStatusChangedEventConsumer>(context);
+        });
+
         configurator.ConfigureEndpoints(context);
     });
 });
@@ -36,7 +50,7 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await db.Database.EnsureCreatedAsync();
+    await db.Database.MigrateAsync();
 }
 
 if (app.Environment.IsDevelopment())

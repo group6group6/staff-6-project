@@ -1,0 +1,129 @@
+using MarketingNotificationService.Data;
+using MarketingNotificationService.Data.Entities;
+using MarketingNotificationService.DTOs;
+using Microsoft.EntityFrameworkCore;
+
+namespace MarketingNotificationService.Services;
+
+public class LandingPageStatsStore
+{
+    private readonly AppDbContext _dbContext;
+
+    public LandingPageStatsStore(AppDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    public async Task IncrementStudentCountAsync(CancellationToken cancellationToken = default)
+    {
+        var stats = await GetOrCreateStatsAsync(cancellationToken);
+        EnsureCurrentMonth(stats);
+
+        stats.TotalStudentCount++;
+        stats.LastUpdatedAtUtc = DateTime.UtcNow;
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task RegisterHiredStudentAsync(string studentId, DateTime changedAtUtc, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(studentId))
+        {
+            return;
+        }
+
+        var normalizedStudentId = studentId.Trim();
+        var stats = await GetOrCreateStatsAsync(cancellationToken);
+        EnsureCurrentMonth(stats);
+
+        var alreadyHired = await _dbContext.HiredStudents
+            .AnyAsync(x => x.StudentId == normalizedStudentId, cancellationToken);
+
+        if (alreadyHired)
+        {
+            return;
+        }
+
+        _dbContext.HiredStudents.Add(new HiredStudent
+        {
+            StudentId = normalizedStudentId,
+            FirstHiredAtUtc = changedAtUtc
+        });
+
+        stats.TotalHiredCount++;
+        if (IsInCurrentMonth(changedAtUtc))
+        {
+            stats.HiredThisMonthCount++;
+        }
+
+        stats.LastUpdatedAtUtc = DateTime.UtcNow;
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<LandingPageStatsResponse> GetStatsAsync(CancellationToken cancellationToken = default)
+    {
+        var stats = await GetOrCreateStatsAsync(cancellationToken);
+        await EnsureCurrentMonthAndPersistAsync(stats, cancellationToken);
+
+        var placementPercentage = stats.TotalStudentCount == 0
+            ? 0
+            : (double)stats.TotalHiredCount / stats.TotalStudentCount * 100;
+
+        return new LandingPageStatsResponse(
+            stats.TotalStudentCount,
+            stats.TotalHiredCount,
+            stats.HiredThisMonthCount,
+            Math.Round(placementPercentage, 2));
+    }
+
+    private async Task<LandingPageStats> GetOrCreateStatsAsync(CancellationToken cancellationToken)
+    {
+        var stats = await _dbContext.LandingPageStats
+            .SingleOrDefaultAsync(x => x.Id == 1, cancellationToken);
+
+        if (stats is not null)
+        {
+            return stats;
+        }
+
+        stats = new LandingPageStats
+        {
+            Id = 1,
+            MonthKey = GetCurrentMonthKey(),
+            LastUpdatedAtUtc = DateTime.UtcNow
+        };
+
+        _dbContext.LandingPageStats.Add(stats);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return stats;
+    }
+
+    private async Task EnsureCurrentMonthAndPersistAsync(LandingPageStats stats, CancellationToken cancellationToken)
+    {
+        if (EnsureCurrentMonth(stats))
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private bool EnsureCurrentMonth(LandingPageStats stats)
+    {
+        var currentMonthKey = GetCurrentMonthKey();
+        if (stats.MonthKey == currentMonthKey)
+        {
+            return false;
+        }
+
+        stats.MonthKey = currentMonthKey;
+        stats.HiredThisMonthCount = _dbContext.HiredStudents.Count(x => IsInCurrentMonth(x.FirstHiredAtUtc));
+        stats.LastUpdatedAtUtc = DateTime.UtcNow;
+        return true;
+    }
+
+    private static bool IsInCurrentMonth(DateTime timestampUtc)
+    {
+        var now = DateTime.UtcNow;
+        return timestampUtc.Year == now.Year && timestampUtc.Month == now.Month;
+    }
+
+    private static string GetCurrentMonthKey() => DateTime.UtcNow.ToString("yyyy-MM");
+}

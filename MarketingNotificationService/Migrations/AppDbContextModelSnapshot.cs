@@ -59,43 +59,46 @@ namespace MarketingNotificationService.Migrations
                     b.ToTable("EmailLogs");
                 });
 
-            modelBuilder.Entity("MarketingNotificationService.Data.Entities.GraduatesCountLog", b =>
+            modelBuilder.Entity("MarketingNotificationService.Data.Entities.HiredStudent", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("Count")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Month")
-                        .IsRequired()
-                        .HasMaxLength(20)
+                    b.Property<string>("StudentId")
+                        .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime>("ReceivedAt")
+                    b.Property<DateTime>("FirstHiredAtUtc")
                         .HasColumnType("TEXT");
 
-                    b.HasKey("Id");
+                    b.HasKey("StudentId");
 
-                    b.ToTable("GraduatesCountLogs");
+                    b.ToTable("HiredStudents");
                 });
 
-            modelBuilder.Entity("MarketingNotificationService.Data.Entities.PlacementDataLog", b =>
+            modelBuilder.Entity("MarketingNotificationService.Data.Entities.LandingPageStats", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<double>("PlacementPercentage")
-                        .HasColumnType("REAL");
+                    b.Property<int>("HiredThisMonthCount")
+                        .HasColumnType("INTEGER");
 
-                    b.Property<DateTime>("ReceivedAt")
+                    b.Property<DateTime>("LastUpdatedAtUtc")
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("MonthKey")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TotalHiredCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TotalStudentCount")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
-                    b.ToTable("PlacementDataLogs");
+                    b.ToTable("LandingPageStats");
                 });
 #pragma warning restore 612, 618
         }

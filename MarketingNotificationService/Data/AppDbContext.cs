@@ -8,6 +8,6 @@ public class AppDbContext : DbContext
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
     public DbSet<EmailLog> EmailLogs => Set<EmailLog>();
-    public DbSet<PlacementDataLog> PlacementDataLogs => Set<PlacementDataLog>();
-    public DbSet<GraduatesCountLog> GraduatesCountLogs => Set<GraduatesCountLog>();
+    public DbSet<LandingPageStats> LandingPageStats => Set<LandingPageStats>();
+    public DbSet<HiredStudent> HiredStudents => Set<HiredStudent>();
 }
