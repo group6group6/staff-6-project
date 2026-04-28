@@ -10,4 +10,5 @@ public class AppDbContext : DbContext
     public DbSet<EmailLog> EmailLogs => Set<EmailLog>();
     public DbSet<LandingPageStats> LandingPageStats => Set<LandingPageStats>();
     public DbSet<HiredStudent> HiredStudents => Set<HiredStudent>();
+    public DbSet<GraduatesCountLog> GraduatesCountLogs => Set<GraduatesCountLog>();
 }

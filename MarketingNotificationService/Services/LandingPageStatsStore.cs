@@ -14,12 +14,13 @@ public class LandingPageStatsStore
         _dbContext = dbContext;
     }
 
-    public async Task IncrementStudentCountAsync(CancellationToken cancellationToken = default)
+    public async Task IncrementStudentCountAsync(DateTime registeredAtUtc, CancellationToken cancellationToken = default)
     {
         var stats = await GetOrCreateStatsAsync(cancellationToken);
         EnsureCurrentMonth(stats);
 
         stats.TotalStudentCount++;
+        await IncrementMonthlyRegistrationsCountAsync(registeredAtUtc, cancellationToken);
         stats.LastUpdatedAtUtc = DateTime.UtcNow;
         await _dbContext.SaveChangesAsync(cancellationToken);
     }
@@ -63,16 +64,22 @@ public class LandingPageStatsStore
     {
         var stats = await GetOrCreateStatsAsync(cancellationToken);
         await EnsureCurrentMonthAndPersistAsync(stats, cancellationToken);
+        var monthlyRegistrations = await _dbContext.GraduatesCountLogs
+            .OrderBy(x => x.Month)
+            .Select(x => new MonthlyRegistrationsPoint(x.Month, x.Count))
+            .ToListAsync(cancellationToken);
 
-        var placementPercentage = stats.TotalStudentCount == 0
-            ? 0
-            : (double)stats.TotalHiredCount / stats.TotalStudentCount * 100;
+        var hiredPercentage = CalculateHiredPercentage(stats.TotalStudentCount, stats.TotalHiredCount);
+        var registeredPercentage = CalculateRegisteredPercentage(stats.TotalStudentCount);
 
         return new LandingPageStatsResponse(
             stats.TotalStudentCount,
             stats.TotalHiredCount,
             stats.HiredThisMonthCount,
-            Math.Round(placementPercentage, 2));
+            hiredPercentage,
+            registeredPercentage,
+            hiredPercentage,
+            monthlyRegistrations);
     }
 
     private async Task<LandingPageStats> GetOrCreateStatsAsync(CancellationToken cancellationToken)
@@ -123,6 +130,47 @@ public class LandingPageStatsStore
     {
         var now = DateTime.UtcNow;
         return timestampUtc.Year == now.Year && timestampUtc.Month == now.Month;
+    }
+
+    public static double CalculateHiredPercentage(int totalStudentCount, int totalHiredCount)
+    {
+        if (totalStudentCount <= 0)
+        {
+            return 0;
+        }
+
+        return Math.Round((double)totalHiredCount / totalStudentCount * 100, 2);
+    }
+
+    public static double CalculateRegisteredPercentage(int totalStudentCount)
+    {
+        if (totalStudentCount <= 0)
+        {
+            return 0;
+        }
+
+        return 100;
+    }
+
+    private async Task IncrementMonthlyRegistrationsCountAsync(DateTime registeredAtUtc, CancellationToken cancellationToken)
+    {
+        var monthKey = registeredAtUtc.ToString("yyyy-MM");
+        var existingMonth = await _dbContext.GraduatesCountLogs
+            .SingleOrDefaultAsync(x => x.Month == monthKey, cancellationToken);
+
+        if (existingMonth is null)
+        {
+            _dbContext.GraduatesCountLogs.Add(new GraduatesCountLog
+            {
+                Month = monthKey,
+                Count = 1,
+                ReceivedAt = DateTime.UtcNow
+            });
+            return;
+        }
+
+        existingMonth.Count++;
+        existingMonth.ReceivedAt = DateTime.UtcNow;
     }
 
     private static string GetCurrentMonthKey() => DateTime.UtcNow.ToString("yyyy-MM");

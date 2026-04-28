@@ -1,6 +1,11 @@
 namespace Microservices.Contracts;
 
-public record UserRegisteredEvent(string StudentId, DateTime RegisteredAtUtc);
+public sealed record StudentRegisteredEvent(
+    int UserId,
+    DateTime RegisteredAtUtc,
+    int RegisteredYear,
+    int RegisteredMonth
+);
 
 public record ApplicationStatusChangedEvent(string StudentId, string NewStatus, DateTime ChangedAtUtc);
 
@@ -12,7 +17,9 @@ public record ServiceSettings
 public record RabbitMQSettings
 {
     public string Host { get; init; } = "localhost";
-    public string UserRegisteredQueue { get; init; } = "team6.user-registered";
-    public string ApplicationStatusChangedQueue { get; init; } = "team6.application-status-changed";
+    public string StudentRegisteredQueue { get; init; } = "graduates-count";
+    public string UserRegisteredQueue { get => StudentRegisteredQueue; init => StudentRegisteredQueue = value; }
+    public string ApplicationStatusChangedQueue { get; init; } = "placement-data";
     public string[] HiredStatuses { get; init; } = ["Hired"];
 }
+

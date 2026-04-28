@@ -23,20 +23,22 @@ builder.Services.AddSingleton(rabbitMQSettings);
 builder.Services.AddMassTransit(configure =>
 {
     configure.SetKebabCaseEndpointNameFormatter();
-    configure.AddConsumer<UserRegisteredEventConsumer>();
+    configure.AddConsumer<StudentRegisteredEventConsumer>();
     configure.AddConsumer<ApplicationStatusChangedEventConsumer>();
 
     configure.UsingRabbitMq((context, configurator) =>
     {
         configurator.Host(rabbitMQSettings.Host);
 
-        configurator.ReceiveEndpoint(rabbitMQSettings.UserRegisteredQueue, endpoint =>
+        configurator.ReceiveEndpoint(rabbitMQSettings.StudentRegisteredQueue, endpoint =>
         {
-            endpoint.ConfigureConsumer<UserRegisteredEventConsumer>(context);
+            endpoint.UseRawJsonDeserializer();
+            endpoint.ConfigureConsumer<StudentRegisteredEventConsumer>(context);
         });
 
         configurator.ReceiveEndpoint(rabbitMQSettings.ApplicationStatusChangedQueue, endpoint =>
         {
+            endpoint.UseRawJsonDeserializer();
             endpoint.ConfigureConsumer<ApplicationStatusChangedEventConsumer>(context);
         });
 

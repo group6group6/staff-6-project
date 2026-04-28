@@ -4,23 +4,23 @@ using Microservices.Contracts;
 
 namespace MarketingNotificationService;
 
-public class UserRegisteredEventConsumer : IConsumer<UserRegisteredEvent>
+public class StudentRegisteredEventConsumer : IConsumer<StudentRegisteredEvent>
 {
     private readonly LandingPageStatsStore _statsStore;
-    private readonly ILogger<UserRegisteredEventConsumer> _logger;
+    private readonly ILogger<StudentRegisteredEventConsumer> _logger;
 
-    public UserRegisteredEventConsumer(
+    public StudentRegisteredEventConsumer(
         LandingPageStatsStore statsStore,
-        ILogger<UserRegisteredEventConsumer> logger)
+        ILogger<StudentRegisteredEventConsumer> logger)
     {
         _statsStore = statsStore;
         _logger = logger;
     }
 
-    public async Task Consume(ConsumeContext<UserRegisteredEvent> context)
+    public async Task Consume(ConsumeContext<StudentRegisteredEvent> context)
     {
-        await _statsStore.IncrementStudentCountAsync(context.CancellationToken);
-        _logger.LogInformation("Updated total students count after StudentId={StudentId}", context.Message.StudentId);
+        await _statsStore.IncrementStudentCountAsync(context.Message.RegisteredAtUtc, context.CancellationToken);
+        _logger.LogInformation("Updated total students count after UserId={UserId}", context.Message.UserId);
     }
 }
 

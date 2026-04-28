@@ -59,6 +59,28 @@ namespace MarketingNotificationService.Migrations
                     b.ToTable("EmailLogs");
                 });
 
+            modelBuilder.Entity("MarketingNotificationService.Data.Entities.GraduatesCountLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Month")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("GraduatesCountLogs");
+                });
+
             modelBuilder.Entity("MarketingNotificationService.Data.Entities.HiredStudent", b =>
                 {
                     b.Property<string>("StudentId")
